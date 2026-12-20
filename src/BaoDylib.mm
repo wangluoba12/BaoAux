@@ -1,0 +1,26 @@
+#import "AuxBridge.h"
+#import "aux_core.h"
+#import <objc/runtime.h>
+#import <objc/message.h>
+#import <dlfcn.h>
+#import <sys/socket.h>
+#import <netinet/in.h>
+#import <arpa/inet.h>
+#import <unistd.h>
+typedef void (*MSHook)(void*,void*,void**);
+static void (*gConnect)(int,const struct sockaddr*,socklen_t);
+static ssize_t (*gSend)(int,const void*,size_t,int);
+static ssize_t (*gRecv)(int,void*,size_t,int);
+static void AUXCaptured(int fd,const void *data,size_t n,char way){
+ id capture=[NSUserDefaults.standardUserDefaults objectForKey:@"baoaux.capture"];if(!data||n<1||(capture&&![capture boolValue]))return;
+ size_t cap=n<768?n:768;char*hex=aux_hexdump((const unsigned char*)data,cap,768);AUXLog([NSString stringWithFormat:@"%f [%d] %c bytes=%zu %s",[NSDate date].timeIntervalSince1970,fd,way,n,hex?hex:""]);if(hex)aux_free(hex);
+}
+static int hookConnect(int fd,const struct sockaddr*a,socklen_t l){int r=gConnect(fd,a,l);AUXLog([NSString stringWithFormat:@"%f connect(fd=%d) rc=%d",[NSDate date].timeIntervalSince1970,fd,r]);return r;}
+static ssize_t hookSend(int fd,const void*d,size_t n,int f){ssize_t r=gSend(fd,d,n,f);if(r>0)AUXCaptured(fd,d,(size_t)r,'T');return r;}
+static ssize_t hookRecv(int fd,void*d,size_t n,int f){ssize_t r=gRecv(fd,d,n,f);if(r>0)AUXCaptured(fd,d,(size_t)r,'R');return r;}
+__attribute__((constructor)) static void BaoAuxStart(void){
+ void*sub=dlopen("/usr/lib/libsubstrate.dylib",RTLD_LAZY);if(!sub)sub=dlopen("/usr/lib/libsubstitute.dylib",RTLD_LAZY);if(!sub)sub=dlopen("/usr/lib/libellekit.dylib",RTLD_LAZY);
+ MSHook h=sub?(MSHook)dlsym(sub,"MSHookFunction"):NULL;
+ if(h){gConnect=dlsym(RTLD_DEFAULT,"connect");gSend=dlsym(RTLD_DEFAULT,"send");gRecv=dlsym(RTLD_DEFAULT,"recv");if(gConnect)h((void*)gConnect,(void*)hookConnect,(void**)&gConnect);if(gSend)h((void*)gSend,(void*)hookSend,(void**)&gSend);if(gRecv)h((void*)gRecv,(void*)hookRecv,(void**)&gRecv);}
+ AUXBootHUD();
+}

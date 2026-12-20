@@ -1,0 +1,9 @@
+Package: com.baoaux.floating
+Name: BaoAux Floating Console
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Floating development console and socket capture diagnostics for the 球球大作战 sample.
+Maintainer: BaoAux
+Author: BaoAux
+Section: Tweaks
+Depends: mobilesubstrate

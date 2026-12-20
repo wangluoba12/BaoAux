@@ -1,0 +1,48 @@
+name: Build BaoAux
+
+'on':
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld libc++-dev libc++abi-dev make git curl perl python3 zip dpkg fakeroot ca-certificates xz-utils
+          sudo mkdir -p /opt/theos/sdks /opt/theos/toolchain/linux/iphone/bin
+          sudo curl -L -o /tmp/sdk.tar.xz https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS14.5.sdk.tar.xz
+          sudo tar -xJf /tmp/sdk.tar.xz -C /opt/theos/sdks
+          sudo git clone --recursive --depth 1 https://github.com/theos/theos.git /tmp/theos-src
+          sudo cp -r /tmp/theos-src/. /opt/theos/
+          sudo curl -L -o /usr/local/bin/dm.pl https://raw.githubusercontent.com/theos/dm.pl/master/dm.pl
+          sudo chmod +x /usr/local/bin/dm.pl
+          sudo curl -sL https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64 -o /usr/local/bin/ldid
+          sudo chmod +x /usr/local/bin/ldid
+          sudo ln -sf /usr/bin/clang /opt/theos/toolchain/linux/iphone/bin/clang
+          printf '#!/bin/sh\nexec /usr/bin/clang++ -fuse-ld=lld "$@"\n' | sudo tee /opt/theos/toolchain/linux/iphone/bin/clang++ >/dev/null
+          sudo chmod +x /opt/theos/toolchain/linux/iphone/bin/clang++
+      - name: Build package
+        env:
+          THEOS: /opt/theos
+        run: make package 2>&1 | tee build.log
+      - name: Upload deb
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BaoAux-iphoneos-arm
+          path: |
+            packages/*.deb
+            .theos/packages/*.deb
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore

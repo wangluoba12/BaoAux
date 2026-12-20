@@ -1,0 +1,10 @@
+.theos/
+packages/
+out/
+*.o
+*.dylib
+*.deb
+*.log
+sample_global-metadata.dat
+symbols_race.txt
+drafts/
