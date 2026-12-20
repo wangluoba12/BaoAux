@@ -15,7 +15,7 @@ static void AUXCaptured(int fd,const void *data,size_t n,char way){
  id capture=[NSUserDefaults.standardUserDefaults objectForKey:@"baoaux.capture"];if(!data||n<1||(capture&&![capture boolValue]))return;
  size_t cap=n<768?n:768;char*hex=aux_hexdump((const unsigned char*)data,cap,768);AUXLog([NSString stringWithFormat:@"%f [%d] %c bytes=%zu %s",[NSDate date].timeIntervalSince1970,fd,way,n,hex?hex:""]);if(hex)aux_free(hex);
 }
-static ssize_t hookConnect(int fd,const struct sockaddr*a,socklen_t l){ssize_t r=gConnect(fd,a,l);AUXLog([NSString stringWithFormat:@"%f connect(fd=%d) rc=%d",[NSDate date].timeIntervalSince1970,fd,r]);return r;}
+static ssize_t hookConnect(int fd,const struct sockaddr*a,socklen_t l){ssize_t r=gConnect(fd,a,l);AUXLog([NSString stringWithFormat:@"%f connect(fd=%d) rc=%zd",[NSDate date].timeIntervalSince1970,fd,r]);return r;}
 static ssize_t hookSend(int fd,const void*d,size_t n,int f){ssize_t r=gSend(fd,d,n,f);if(r>0)AUXCaptured(fd,d,(size_t)r,'T');return r;}
 static ssize_t hookRecv(int fd,void*d,size_t n,int f){ssize_t r=gRecv(fd,d,n,f);if(r>0)AUXCaptured(fd,d,(size_t)r,'R');return r;}
 __attribute__((constructor)) static void BaoAuxStart(void){
