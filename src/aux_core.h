@@ -4,6 +4,7 @@
 #include <stddef.h>
 #ifdef __cplusplus
 extern "C" {
+#endif
 typedef struct { int split; int feed; int capture; int interval_ms; } AuxSettings;
 typedef struct { uint64_t last_split, last_feed; } AuxGate;
 int aux_gate_split(AuxGate *g, uint64_t now_ms, int enabled, int interval_ms);
@@ -15,4 +16,3 @@ void aux_free(void *p);
 }
 #endif
 #endif
-
