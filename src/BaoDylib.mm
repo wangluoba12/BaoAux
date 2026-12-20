@@ -19,8 +19,8 @@ static int hookConnect(int fd,const struct sockaddr*a,socklen_t l){int r=gConnec
 static ssize_t hookSend(int fd,const void*d,size_t n,int f){ssize_t r=gSend(fd,d,n,f);if(r>0)AUXCaptured(fd,d,(size_t)r,'T');return r;}
 static ssize_t hookRecv(int fd,void*d,size_t n,int f){ssize_t r=gRecv(fd,d,n,f);if(r>0)AUXCaptured(fd,d,(size_t)r,'R');return r;}
 __attribute__((constructor)) static void BaoAuxStart(void){
- void*sub=dlopen("/usr/lib/libsubstrate.dylib",RTLD_LAZY);if(!sub)sub=dlopen("/usr/lib/libsubstitute.dylib",RTLD_LAZY);if(!sub)sub=dlopen("/usr/lib/libellekit.dylib",RTLD_LAZY);
+ void*sub=NULL;for(NSString*path in @[@"/usr/lib/libsubstrate.dylib",@"/usr/lib/libsubstitute.dylib",@"/usr/lib/libellekit.dylib"]){sub=dlopen(path.UTF8String,RTLD_LAZY);if(sub)break;}
  MSHook h=sub?(MSHook)dlsym(sub,"MSHookFunction"):NULL;
- if(h){gConnect=dlsym(RTLD_DEFAULT,"connect");gSend=dlsym(RTLD_DEFAULT,"send");gRecv=dlsym(RTLD_DEFAULT,"recv");if(gConnect)h((void*)gConnect,(void*)hookConnect,(void**)&gConnect);if(gSend)h((void*)gSend,(void*)hookSend,(void**)&gSend);if(gRecv)h((void*)gRecv,(void*)hookRecv,(void**)&gRecv);}
+ if(h){gConnect=(void*)dlsym(RTLD_DEFAULT,"connect");gSend=(void*)dlsym(RTLD_DEFAULT,"send");gRecv=(void*)dlsym(RTLD_DEFAULT,"recv");if(gConnect)h((void*)gConnect,(void*)hookConnect,(void**)&gConnect);if(gSend)h((void*)gSend,(void*)hookSend,(void**)&gSend);if(gRecv)h((void*)gRecv,(void*)hookRecv,(void**)&gRecv);}
  AUXBootHUD();
 }

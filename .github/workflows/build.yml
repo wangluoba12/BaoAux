@@ -30,7 +30,7 @@ jobs:
       - name: Build package
         env:
           THEOS: /opt/theos
-        run: make package 2>&1 | tee build.log
+        run: set -o pipefail; make package 2>&1 | tee build.log
       - name: Upload deb
         if: success()
         uses: actions/upload-artifact@v4
